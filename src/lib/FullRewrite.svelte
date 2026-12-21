@@ -52,6 +52,11 @@
         .map((part) => part.id),
     ),
   );
+  let archived = $derived(
+    Object.entries(record.drafts).filter(
+      ([id, text]) => text.trim() && !parts.some((part) => part.id === id),
+    ),
+  );
   let current = $derived(
     parts.find((part) => part.id === record.active) ??
       parts.find((part) => !completed.has(part.id)) ??
@@ -198,8 +203,8 @@
       <p class="eyebrow">Переписывание</p>
       <h1>Полный ответ на билет</h1>
       <p>
-        Переписывайте каждую часть ответа, в том числе формулы, таблицы и
-        доказательства.
+        Здесь проверяется совпадение с образцом. Для ответа своими словами
+        используйте «Чистый лист».
       </p>
     </div>
     <button class="text-button" onclick={onClose}>
@@ -236,6 +241,14 @@
     </div>
   </div>
 
+  {#if archived.length}
+    <details>
+      <summary>Черновики из предыдущей редакции ({archived.length})</summary>
+      <p>Эти фрагменты изменились. Старый текст доступен для сверки.</p>
+      {#each archived as [key, value]}<h3>Часть {key.split("-")[0]}</h3>
+        <p class="draft">{value}</p>{/each}
+    </details>
+  {/if}
   {#if current}
     <div class="rewrite-workspace">
       <section class="game-card rewrite-editor-card">

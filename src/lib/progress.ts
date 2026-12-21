@@ -1,3 +1,4 @@
+import type { Review } from "./study";
 export interface AnswerRecord {
   attempts: number;
   correct: number;
@@ -13,6 +14,9 @@ export interface RewriteRecord {
 
 export interface Progress {
   version: 1;
+  reviews: Record<number, Review>;
+  drafts: Record<number, string>;
+  lastTicket: number;
   answers: Record<string, AnswerRecord>;
   exams: Record<number, AnswerRecord>;
   read: number[];
@@ -24,6 +28,9 @@ export interface Progress {
 export const STORAGE_KEY = "logic-study-v1";
 export const emptyProgress = (): Progress => ({
   version: 1,
+  reviews: {},
+  drafts: {},
+  lastTicket: 0,
   answers: {},
   exams: {},
   read: [],
@@ -100,6 +107,30 @@ export function loadProgress(raw: string | null): Progress {
     if (data.version !== 1) return emptyProgress();
     return {
       version: 1,
+      lastTicket:
+        Number.isInteger(data.lastTicket) &&
+        data.lastTicket >= 1 &&
+        data.lastTicket <= 21
+          ? data.lastTicket
+          : 0,
+      reviews: Object.fromEntries(
+        Object.entries(data.reviews ?? {}).filter(
+          ([id, r]) =>
+            Number(id) >= 1 &&
+            Number(id) <= 21 &&
+            r &&
+            Number.isInteger(r.level) &&
+            r.level >= 0 &&
+            r.level <= 5 &&
+            /^\d{4}-\d\d-\d\d$/.test(r.due) &&
+            typeof r.last === "string",
+        ),
+      ),
+      drafts: Object.fromEntries(
+        Object.entries(data.drafts ?? {}).filter(
+          ([, v]) => typeof v === "string",
+        ),
+      ),
       rewrites: readRewriteRecords(data.rewrites),
       rewriteTicket:
         Number.isInteger(data.rewriteTicket) &&

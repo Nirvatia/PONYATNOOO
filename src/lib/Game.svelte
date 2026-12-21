@@ -38,6 +38,7 @@
   let selected = $state<string[]>([]);
   let options = $state<string[]>([]);
   let finished = $state(false);
+  let hinted = $state(false);
   let help = $state(false);
   let current = $derived(queue[index]);
   let ticket = $derived(
@@ -56,6 +57,7 @@
     choice = "";
     input = "";
     selected = [];
+    hinted = false;
     help = false;
     options = shuffled(exercise.options ?? []);
     pool = shuffled(exercise.steps ?? []);
@@ -112,7 +114,10 @@
   function next() {
     if (feedback === null) return;
     if (index + 1 >= queue.length) finished = true;
-    else index++;
+    else {
+      index++;
+      window.scrollTo(0, 0);
+    }
   }
   function addStep(step: string) {
     if (feedback !== null) return;
@@ -158,9 +163,10 @@
     <section class="game-card finished-card">
       <div class="finish-icon"><Sparkles size={32} /></div>
       <p class="eyebrow">Тренировка завершена</p>
-      <h1>Отличная работа!</h1>
+      <h1>Разбор завершён</h1>
       <p class="muted">
-        Вы прошли {queue.length} заданий. Результат сохранён в прогрессе.
+        Вы прошли {queue.length} заданий. Сверьте результат и вернитесь к сложным
+        местам.
       </p>
       <div class="finish-score">
         <strong>{solved}</strong><span> / {queue.length}</span>
@@ -176,7 +182,13 @@
     </section>
   {:else if current && ticket && mode}
     <div class="game-meta">
-      <span class="tag {mode.color}">{mode.title}</span><span class="muted">
+      <span class="tag {mode.color}">
+        {current.hint
+          ? "У доски"
+          : current.id.startsWith("oral")
+            ? "А если…"
+            : mode.title}
+      </span><span class="muted">
         Задание {index + 1} из {queue.length}
       </span>
     </div>
@@ -198,7 +210,7 @@
             <p>{@html renderInline(current.answer)}</p>
           </div>
           {#if feedback === null}<p class="muted">
-              Удалось вспомнить определение полностью?
+              Получилось ответить самостоятельно?
             </p>
             <div class="game-actions">
               <button class="secondary-button" onclick={() => grade(false)}>
@@ -213,15 +225,22 @@
         {:else}
           <div class="hidden-card">
             <Eye size={26} />
-            <p>Вспомните ответ, прежде чем раскрыть карточку.</p>
+            <p>Сначала ответьте своими словами.</p>
           </div>
+          {#if current.hint}{#if hinted}<p>{current.hint}</p>{:else}<button
+                class="text-button"
+                onclick={() => (hinted = true)}
+              >
+                Подсказка
+              </button>{/if}{/if}
           <button class="primary-button" onclick={() => (revealed = true)}>
             <Eye size={18} /> Показать ответ
           </button>
         {/if}
       {:else if current.mode === "proof"}
         <p class="muted">
-          Нажимайте на шаги в правильном порядке. Выбранные шаги можно вернуть.
+          Восстановите порядок шагов конспекта. Возможны и другие
+          доказательства. Выбранные шаги можно вернуть.
         </p>
         <div class="proof-selected">
           {#if selected.length === 0}<div class="proof-placeholder">
