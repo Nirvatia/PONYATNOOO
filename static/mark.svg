@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="sun" x1="25" y1="8" x2="46" y2="43" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7453b9"/>
+      <stop offset=".39" stop-color="#f8b5a2"/>
+      <stop offset=".68" stop-color="#ff996f"/>
+      <stop offset="1" stop-color="#804acd"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="16" y1="45" x2="32" y2="13" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5643a4"/>
+      <stop offset=".47" stop-color="#9266ec"/>
+      <stop offset=".86" stop-color="#c1ccff"/>
+      <stop offset="1" stop-color="#9887e2"/>
+    </linearGradient>
+    <linearGradient id="iris" x1="22" y1="20" x2="52" y2="54" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#59459f"/>
+      <stop offset=".4" stop-color="#94beff"/>
+      <stop offset=".76" stop-color="#aa79ff"/>
+      <stop offset="1" stop-color="#6947bb"/>
+    </linearGradient>
+    <path id="fold" fill="url(#sun)" d="M24 17C37 0 59-2 63 13C68 32 41 47 23 45.35L24 36C44 37 61 24 57 15C53 7 39 14 33 19Z"/>
+    <path id="loop" fill="url(#sky)" d="M23 45C-12 40-2 10 25 14C36 15 44 21 51 33L45 37C35 19 14 18 10 28C8 33 16 36 24 36Z"/>
+    <clipPath id="over"><path d="M37 20H57V43H37Z"/></clipPath>
+    <clipPath id="top"><path d="M15 10H36V26H15Z"/></clipPath>
+  </defs>
+  <use href="#fold"/>
+  <use href="#loop"/>
+  <path fill="url(#iris)" d="M51 33C66 60 46 71 28 54C20 47 16 33 21 19L31 21C22 38 38 59 46 54C50 51 50 45 45 37Z"/>
+  <use href="#fold" clip-path="url(#over)"/>
+  <use href="#loop" clip-path="url(#top)"/>
+</svg>

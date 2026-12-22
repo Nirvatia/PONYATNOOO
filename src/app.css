@@ -182,9 +182,6 @@ header button {
   color: var(--ink);
   letter-spacing: -0.045em;
 }
-.brand svg {
-  color: var(--accent);
-}
 nav {
   display: flex;
   gap: clamp(20px, 3vw, 44px);
@@ -1039,8 +1036,9 @@ code {
   .brand {
     font-size: 1.25rem;
   }
-  .brand svg {
-    width: 32px;
+  .brand img {
+    width: 34px;
+    height: 34px;
   }
   header {
     padding-top: 10px;
@@ -1071,7 +1069,7 @@ code {
   }
   .drawing {
     width: clamp(104px, 30vw, 155px);
-    right: -0.9rem;
+    right: -0.4rem;
     top: 0.92rem;
   }
   .lead h1,

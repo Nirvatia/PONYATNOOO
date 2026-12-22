@@ -357,18 +357,7 @@
     }}
     aria-label="Понятнооо? На главную"
   >
-    <svg viewBox="0 0 42 42" width="37" height="37" aria-hidden="true">
-      {#each [0, 60, 120] as angle}<ellipse
-          transform={"rotate(" + angle + " 21 21)"}
-          cx="21"
-          cy="21"
-          rx="9"
-          ry="19"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.7"
-        />{/each}
-    </svg>Понятнооо?
+    <img src="/mark.svg" width="40" height="40" alt="" />Понятнооо?
   </button>
   <nav aria-label="Навигация">
     {#each nav as [key, title]}<button
