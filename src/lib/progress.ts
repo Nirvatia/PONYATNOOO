@@ -1,3 +1,4 @@
+import { units } from "./functions";
 import type { Review } from "./study";
 export interface AnswerRecord {
   attempts: number;
@@ -14,6 +15,7 @@ export interface RewriteRecord {
 
 export interface Progress {
   version: 1;
+  course: { current: string; done: string[] };
   reviews: Record<number, Review>;
   drafts: Record<number, string>;
   lastTicket: number;
@@ -28,6 +30,7 @@ export interface Progress {
 export const STORAGE_KEY = "logic-study-v1";
 export const emptyProgress = (): Progress => ({
   version: 1,
+  course: { current: units[0].id, done: [] },
   reviews: {},
   drafts: {},
   lastTicket: 0,
@@ -107,6 +110,17 @@ export function loadProgress(raw: string | null): Progress {
     if (data.version !== 1) return emptyProgress();
     return {
       version: 1,
+      course: {
+        current:
+          units.find((u) => u.id === data.course?.current)?.id ?? units[0].id,
+        done: units
+          .filter(
+            (u) =>
+              Array.isArray(data.course?.done) &&
+              data.course.done.includes(u.id),
+          )
+          .map((u) => u.id),
+      },
       lastTicket:
         Number.isInteger(data.lastTicket) &&
         data.lastTicket >= 1 &&

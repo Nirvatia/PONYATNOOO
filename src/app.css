@@ -1326,3 +1326,346 @@ code {
     display: none;
   }
 }
+
+/* Course accents and shared reading surfaces */
+:root {
+  --tint: color-mix(in srgb, var(--green) 9%, var(--bg));
+  --lavender: color-mix(in srgb, var(--accent) 10%, var(--bg));
+}
+.theme,
+.locator button,
+.type-size {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+}
+.type-size {
+  border-radius: 10px;
+  padding-inline: 3px;
+}
+.locator {
+  margin-left: 0;
+  gap: 14px;
+}
+.locator button {
+  width: 36px;
+  height: 36px;
+}
+.lead h1,
+.lead h1.long {
+  margin-bottom: 1rem;
+}
+.lead-idea {
+  margin: 0 0 1.8rem;
+  color: var(--muted);
+  font-size: clamp(0.98rem, 1.3vw, 1.08rem);
+  max-width: 52ch;
+}
+.course-link,
+.course-action,
+.lesson-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--green);
+}
+.course-link {
+  width: 100%;
+  background: var(--tint);
+  border: 1px solid color-mix(in srgb, var(--green) 25%, var(--bg));
+  padding: 1.55rem 2rem;
+  border-radius: 18px;
+  margin-bottom: 2.5rem;
+  gap: clamp(1rem, 2vw, 2rem);
+}
+.course-link:hover:enabled {
+  border-color: var(--green);
+  color: var(--green);
+}
+.course-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 15px;
+  color: var(--bg);
+  background: var(--green);
+}
+.course-name,
+.course-track {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.course-name {
+  margin-right: auto;
+}
+.course-name strong {
+  font: 400 1.52rem/1.26 var(--serif);
+  color: var(--ink);
+  letter-spacing: -0.025em;
+}
+.course-name span,
+.course-track {
+  color: var(--muted);
+  font-size: 0.87rem;
+  font-weight: 570;
+}
+.course-track {
+  width: 20%;
+  gap: 0.6rem;
+}
+.ticks {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+}
+.ticks i {
+  background: color-mix(in srgb, var(--green) 23%, transparent);
+  flex: 1;
+  border-radius: 1px;
+}
+.ticks .learned {
+  background: var(--green);
+}
+.course-action {
+  font-size: 0.94rem;
+  font-weight: 740;
+}
+.lesson-link {
+  font-size: 0.91rem;
+  margin-top: -0.6rem;
+  padding: 0.7rem 1rem;
+  background: var(--tint);
+  border-radius: 10px;
+}
+.lesson-link svg:last-child {
+  margin-left: auto;
+}
+.contents {
+  border-top: none;
+  padding-top: 0;
+}
+.chapter-list button,
+.entry,
+.mode {
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.chapters button[aria-pressed="true"] {
+  background: var(--lavender);
+  border-radius: 10px;
+}
+.entry.selected {
+  background: var(--lavender);
+  border-color: transparent;
+  border-radius: 10px;
+}
+.entry,
+.mode {
+  padding-inline: 1rem;
+}
+.entry:hover:enabled,
+.mode:hover:enabled {
+  background: var(--surface);
+}
+.full-title {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 500;
+  margin-top: 0.4rem;
+  color: var(--muted);
+}
+main:not(.front) .entry strong {
+  font-size: 1.14rem;
+  color: var(--ink);
+  font-weight: 680;
+}
+main:not(.front) .entry .number {
+  color: var(--accent);
+}
+.reading .question-title {
+  color: var(--muted);
+  font-size: .95rem;
+  margin: -.9rem 0 1.7rem;
+}
+.study-content .gist {
+  font: 570 0.93em/1.65 var(--sans);
+  color: var(--text);
+  border-left: 3px solid var(--accent);
+  padding: 0.15rem 0 0.15rem 1.1rem;
+  margin: 0 0 1.55rem;
+}
+.study-content strong {
+  color: var(--accent);
+}
+.study-content li {
+  padding-left: 0.2em;
+}
+@media (min-width: 851px) {
+  .chapters button {
+    padding-inline: 1rem;
+  }
+  .chapters button svg {
+    margin-left: auto;
+  }
+  .spread aside {
+    padding: 1.2rem;
+    background: var(--surface);
+    border-radius: 16px;
+    border: 1px solid var(--rule);
+  }
+  .spread aside .folio {
+    margin: 0 0 0.65rem;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 1rem;
+  }
+  .spread aside button {
+    color: var(--text);
+  }
+  .spread aside button:hover:enabled {
+    color: var(--accent);
+  }
+  .tabs {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 5px;
+    border: 0;
+    gap: 4px;
+  }
+  .tabs button {
+    flex: 1;
+    padding: 0.7rem 0.2rem;
+    text-align: center;
+    border-radius: 8px;
+    border: none;
+    margin: 0;
+  }
+  .tabs button[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--onaccent);
+  }
+}
+@media (min-width: 851px) and (max-width: 1080px) {
+  header {
+    gap: 1.2rem;
+  }
+  nav {
+    gap: 1.15rem;
+    font-size: 0.87rem;
+  }
+  .course-link {
+    padding: 1.3rem;
+  }
+  .course-track {
+    width: 16%;
+  }
+}
+@media (max-width: 850px) {
+  .course-link {
+    padding: 1.25rem;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 1.25rem;
+    margin-bottom: 1.6rem;
+  }
+  .course-icon {
+    display: none;
+  }
+  .course-name {
+    grid-column: 1/-1;
+  }
+  .course-track {
+    width: 100%;
+    max-width: 235px;
+    gap: 0.45rem;
+  }
+  .course-action {
+    gap: 0.4rem;
+  }
+  .chapters button {
+    padding-inline: 0.6rem;
+  }
+  .entry,
+  .mode {
+    padding-inline: 0.55rem;
+  }
+}
+@media (max-width: 700px) {
+  nav {
+    font-size: clamp(0.8rem, 3.2vw, 1rem);
+    gap: 1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  nav [aria-current]::after {
+    bottom: 0;
+  }
+  .course-name strong {
+    font-size: 1.36rem;
+  }
+  .chapter-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.3rem;
+  }
+  .chapters button {
+    font-size: clamp(0.82rem, 3.25vw, 1rem);
+    width: 100%;
+  }
+  .chapter-list button[aria-pressed="true"] {
+    text-decoration: none;
+  }
+  .lead-idea {
+    font-size: 0.96rem;
+    margin-bottom: 1.3rem;
+  }
+  .trail {
+    margin-bottom: 1rem;
+  }
+  .lesson-link {
+    padding: 0.7rem;
+    font-size: 0.85rem;
+  }
+  .entry strong {
+    overflow-wrap: anywhere;
+  }
+  .tabs {
+    gap: 0.6rem;
+  }
+  .entry .state {
+    gap: 0;
+  }
+}
+@media (max-width: 500px) {
+  nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+  }
+  nav button {
+    font-size: 0.91rem;
+    text-align: center;
+    padding: 8px 0;
+  }
+  nav button[aria-current] {
+    background: var(--lavender);
+    border-radius: 8px;
+    color: var(--accent);
+  }
+  nav [aria-current]::after {
+    display: none;
+  }
+  header {
+    padding-bottom: 0.55rem;
+  }
+  .ticks {
+    gap: 1px;
+    height: 7px;
+  }
+  .course-link {
+    padding: 1rem;
+    gap: 1rem;
+  }
+}

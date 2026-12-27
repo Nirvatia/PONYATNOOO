@@ -20,8 +20,11 @@
     STORAGE_KEY,
   } from "$lib/progress";
   import { rewriteParts } from "$lib/rewrite";
+  import Functions from "$lib/Functions.svelte";
+  import { units, startFor } from "$lib/functions";
   import Orbit from "$lib/Orbit.svelte";
   import {
+    Route,
     Sun,
     Moon,
     ArrowRight,
@@ -41,6 +44,7 @@
   const nav = [
     ["home", "Главная"],
     ["tickets", "Билеты"],
+    ["functions", "Функции"],
     ["training", "Практика"],
     ["exam", "Экзамен"],
     ["progress", "Прогресс"],
@@ -144,15 +148,7 @@
       next ??
       stats[0],
   );
-  let coverTitle = $derived(
-    pick.id === 11
-      ? "Машины Тьюринга и вычислимые функции"
-      : pick.title
-          .replace(" (включая лемму)", "")
-          .replace(". Примеры", "")
-          .replace("Язык высказываний. Синтаксис", "Синтаксис")
-          .replace("Язык предикатов. Синтаксис", "Синтаксис"),
-  );
+  let coverTitle = $derived(pick.shortTitle);
   let section = $derived(chapter >= 0 ? chapter : pick.topic);
   let sectionItems = $derived(stats.filter((t) => t.topic === section));
   let needsReview = $derived([...due, ...weak].filter((t) => t.id !== pick.id));
@@ -172,7 +168,22 @@
   let checked = $derived(stats.filter((t) => t.state === "Подтверждён").length);
   let reset = $state<HTMLDialogElement>();
 
-  function show(view: string, target = 1, write = true) {
+  let courseIndex = $derived(
+    Math.max(
+      0,
+      units.findIndex((u) => u.id === progress.course.current),
+    ),
+  );
+  function completeUnit(unit: string) {
+    day();
+    if (!progress.course.done.includes(unit)) progress.course.done.push(unit);
+  }
+  function show(
+    view: string,
+    target = view === "functions" ? courseIndex + 1 : 1,
+    write = true,
+  ) {
+    if (view === "functions") progress.course.current = units[target - 1].id;
     screen = view;
     id = target;
     tab = 2;
@@ -187,7 +198,7 @@
       const hash =
         "#" +
         view +
-        (["ticket", "recall", "rewrite", "oral"].includes(view)
+        (["ticket", "recall", "rewrite", "oral", "functions"].includes(view)
           ? "/" + target
           : "");
       if (location.hash !== hash) pushState(hash, {});
@@ -195,6 +206,10 @@
   }
   function restore() {
     const [view, part] = location.hash.slice(1).split("/");
+    if (view === "functions" && units[Number(part) - 1]) {
+      show(view, Number(part), false);
+      return;
+    }
     if (
       ["ticket", "recall", "rewrite", "oral"].includes(view) &&
       tickets[Number(part) - 1]
@@ -207,7 +222,7 @@
           (view === "game" && queue.length)
           ? view
           : "home",
-        1,
+        view === "functions" ? courseIndex + 1 : 1,
         false,
       );
   }
@@ -268,7 +283,7 @@
       shuffled(tickets.filter((t) => screen !== "oral" || t.id !== id))[0].id,
     );
   }
-  type Kind = Mode | "mixed" | "board" | "question" | "wrong";
+  type Kind = Mode | "course" | "mixed" | "board" | "question" | "wrong";
   let kind: Kind = "mixed",
     lastScope = 0,
     lastLimit = 0;
@@ -276,13 +291,15 @@
     const list =
       mode === "wrong"
         ? all.filter((e) => progress.answers[e.id]?.lastCorrect === false)
-        : mode === "board"
-          ? board
-          : mode === "question"
-            ? oral
-            : exercises.filter((e) =>
-                mode === "mixed" ? e.mode !== "copy" : e.mode === mode,
-              );
+        : mode === "course"
+          ? board.filter((e) => e.ticket >= 14)
+          : mode === "board"
+            ? board
+            : mode === "question"
+              ? oral
+              : exercises.filter((e) =>
+                  mode === "mixed" ? e.mode !== "copy" : e.mode === mode,
+                );
     return list.filter((e) => !n || e.ticket === n);
   }
   function start(mode: Kind, n = scope, size = limit) {
@@ -385,7 +402,10 @@
     onclick={() => show("ticket", t.id)}
   >
     <span class="number">{num(t.id)}</span><strong>
-      {home ? t.shortTitle : t.title}
+      {t.shortTitle}
+      {#if !home && t.shortTitle !== t.title}<span class="full-title">
+          {t.title}
+        </span>{/if}
     </strong>
     <span class={["state", { hot: t.state === "Повторить" }]}>
       {#if !home}{t.state}{/if}
@@ -397,6 +417,35 @@
         />{:else if progress.read.includes(t.id)}<Check
           size={18}
         />{:else}<ArrowUpRight size={17} />{/if}
+    </span>
+  </button>
+{/snippet}
+{#snippet courseLink()}
+  <button class="course-link" onclick={() => show("functions")}>
+    <span class="course-icon"><Route size={27} /></span>
+    <span class="course-name">
+      <strong>Вычислимые функции с нуля</strong>
+      <span>
+        {progress.course.done.length || courseIndex
+          ? "Урок " + num(courseIndex + 1) + " · " + units[courseIndex].title
+          : "От первого числа до доказательств ПРФ, ЧРФ и ОРФ"}
+      </span>
+    </span>
+    <span class="course-track">
+      <span>{progress.course.done.length} из {units.length} уроков</span>
+      <span class="ticks" aria-hidden="true">
+        {#each units as u}<i
+            class={{ learned: progress.course.done.includes(u.id) }}
+          ></i>{/each}
+      </span>
+    </span>
+    <span class="course-action">
+      {progress.course.done.length === units.length
+        ? "Повторить"
+        : progress.course.done.length || courseIndex
+          ? "Продолжить"
+          : "Начать"}
+      <ArrowRight size={18} />
     </span>
   </button>
 {/snippet}
@@ -416,6 +465,7 @@
         <h1 aria-live="polite" class={{ long: coverTitle.length > 62 }}>
           {coverTitle}
         </h1>
+        <p class="lead-idea">{lessons[pick.id - 1].idea}</p>
         <div class="actions">
           <button
             class="primary-button go"
@@ -436,6 +486,7 @@
       </div>
       <div class="drawing"><Orbit ticket={pick.id} {light} /></div>
     </section>
+    {@render courseLink()}
     {#if needsReview.length}
       <section class="revisit">
         <h2>К повторению</h2>
@@ -481,6 +532,17 @@
         {#each sectionItems as t}{@render indexRow(t, true)}{/each}
       </div>
     </section>
+  {:else if screen === "functions"}
+    {#key courseIndex}
+      <Functions
+        index={courseIndex}
+        done={progress.course.done}
+        go={(n) => show("functions", n + 1)}
+        complete={completeUnit}
+        ticket={(n) => show("ticket", n)}
+        practice={() => start("course", 0, 10)}
+      />
+    {/key}
   {:else if screen === "tickets"}
     <div class="title">
       <h1>Билеты</h1>
@@ -571,7 +633,19 @@
       </aside>
       <article class="reading">
         <div class="mobile-folio folio">Билет {num(id)}</div>
-        <h1>{current.title}</h1>
+        <h1>{current.shortTitle}</h1>
+        {#if current.shortTitle !== current.title}
+          <p class="question-title">{current.title}</p>
+        {/if}
+        {#if id >= 14}
+          <button
+            class="lesson-link"
+            onclick={() => show("functions", startFor(id) + 1)}
+          >
+            <Route size={18} /> Разобрать по шагам · {units[startFor(id)].title}
+            <ArrowRight size={16} />
+          </button>
+        {/if}
         <div class="tabs">
           {#each tabs as label, i}<button
               aria-pressed={tab === i}
@@ -581,7 +655,8 @@
             </button>{/each}
         </div>
         <div class="study-content">
-          {#if tab === 0}<p class="intro">{lesson.idea}</p>
+          {#if tab === 0}<p class="gist">{lesson.idea}</p>
+            <p>{lesson.example}</p>
             <h3>Проверьте себя</h3>
             {#each lesson.questions as q}<details>
                 <summary>{q.prompt}</summary>
@@ -590,7 +665,8 @@
           {:else if tab === 1}<ol>
               {#each lesson.plan as item}<li>{item}</li>{/each}
             </ol>
-          {:else if tab === 2}{@html lesson.html}
+          {:else if tab === 2}
+            {@html lesson.html}
           {:else}{@html current.html}{/if}
         </div>
         <div class="row">
@@ -618,6 +694,7 @@
       <h1>Практика</h1>
       <button onclick={draw}>Вытянуть билет</button>
     </div>
+    {@render courseLink()}
     <div class="filters">
       <select aria-label="По билету" bind:value={scope}>
         <option value={0}>Все билеты</option>{#each tickets as t}<option
@@ -718,6 +795,7 @@
         Ответить по памяти
       </button>
     </div>
+    {@render courseLink()}
     <h2>Подтверждено {checked} из 21</h2>
     <p class="folio totals">
       <span>К повторению · {due.length}</span>
