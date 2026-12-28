@@ -26,6 +26,8 @@
   import Activity from "$lib/Activity.svelte";
   import Tableau from "$lib/Tableau.svelte";
   import Lab from "$lib/Lab.svelte";
+  import ProofStudio from "$lib/ProofStudio.svelte";
+  import { paths, readyForBoard } from "$lib/proofCourse";
   import Functions from "$lib/Functions.svelte";
   import { units, startFor } from "$lib/functions";
   import Orbit from "$lib/Orbit.svelte";
@@ -139,6 +141,7 @@
         summary: "tickets",
         tableau: "training",
         lab: "functions",
+        proofs: "functions",
       } as Record<string, string>
     )[screen] ?? screen,
   );
@@ -260,7 +263,14 @@
       const hash =
         "#" +
         view +
-        (["ticket", "recall", "rewrite", "oral", "functions"].includes(view)
+        ([
+          "ticket",
+          "recall",
+          "rewrite",
+          "oral",
+          "functions",
+          "proofs",
+        ].includes(view)
           ? "/" + target
           : "");
       if (location.hash !== hash) pushState(hash, {});
@@ -268,6 +278,10 @@
   }
   function restore() {
     const [view, part] = location.hash.slice(1).split("/");
+    if (view === "proofs") {
+      show(view, paths[Number(part) - 1] ? Number(part) : 0, false);
+      return;
+    }
     if (view === "functions" && units[Number(part) - 1]) {
       show(view, Number(part), false);
       return;
@@ -361,7 +375,7 @@
       mode === "wrong"
         ? all.filter((e) => progress.answers[e.id]?.lastCorrect === false)
         : mode === "course"
-          ? board.filter((e) => e.ticket >= 14)
+          ? board.filter((e) => readyForBoard(e.id, progress.course.done))
           : mode === "board"
             ? board
             : mode === "question"
@@ -528,6 +542,16 @@
       <ArrowRight size={18} />
     </span>
   </button>
+  <button class="proof-link" onclick={() => show("proofs", 0)}>
+    <PencilLine size={17} /> Доказательства с нуля
+    <span>
+      {Object.values(progress.proofs).filter((a) => a.level === "solo").length} из
+      {paths.length} самостоятельно
+    </span>
+    {#if Object.values(progress.proofs).some((a) => a.due && a.due <= today)}<b>
+        Пора повторить
+      </b>{/if}<ArrowRight size={16} />
+  </button>
 {/snippet}
 {#snippet goal()}
   <DailyGoal
@@ -639,6 +663,22 @@
       </button>
     </div>
     <Tableau />
+  {:else if screen === "proofs"}
+    {#key id}
+      <ProofStudio
+        index={id - 1}
+        records={progress.proofs}
+        done={progress.course.done}
+        {today}
+        update={(key, a, completed) => {
+          progress.proofs[key] = a;
+          if (completed) day().writing++;
+        }}
+        open={(n) => show("proofs", n + 1)}
+        lesson={(n) => show("functions", n + 1)}
+        back={() => show("functions")}
+      />
+    {/key}
   {:else if screen === "functions"}
     {#key courseIndex}
       <Functions
@@ -648,6 +688,10 @@
         go={(n) => show("functions", n + 1)}
         complete={completeUnit}
         ticket={(n) => show("ticket", n)}
+        proofs={progress.proofs}
+        {today}
+        open={(n) => show("proofs", n + 1)}
+        boardCount={pool("course", 0).length}
         practice={() => start("course", 0, 10)}
       />
     {/key}

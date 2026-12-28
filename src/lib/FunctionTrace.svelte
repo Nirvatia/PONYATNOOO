@@ -27,12 +27,12 @@
     const [name, base, rule] = basic
       ? [simple[op as Basic], "", ""]
       : operations[op as Operation];
-    const plain = ["repeat", "base", "memory"].includes(lesson);
+    const plain = ["repeat", "base"].includes(lesson);
     const min = op === "log" ? 2 : 0;
     const examples: Record<string, [x: number, steps: number]> = {
       repeat: [4, 3],
       base: [5, 0],
-      memory: [5, 2],
+      memory: [8, 1],
       step: [5, 3],
       search: [2, 6],
       mu: [3, 12],
@@ -182,7 +182,7 @@
               ? "Основание"
               : "x"}
           <select bind:value={x} onchange={() => seek(0)}>
-            {#each Array.from({ length: (basic ? 10 : 7) - min }, (_, i) => min + i) as a}<option
+            {#each Array.from({ length: (basic || op === "add" ? 10 : 7) - min }, (_, i) => min + i) as a}<option
                 value={a}
               >
                 {a}

@@ -1,4 +1,6 @@
 <script lang="ts">
+  let { index }: { index: number } = $props();
+  let x = $state(2);
   const formulas = [
     {
       name: "2y",
@@ -24,6 +26,21 @@
       name: "y ∸ 1",
       compute: (y: number) => Math.max(y - 1, 0),
       why: "Предшественник строится рекурсией с базой 0 и шагом h(k,z) = k.",
+    },
+    {
+      name: "x · y",
+      compute: (y: number) => x * y,
+      why: "Умножение построено рекурсией.",
+    },
+    {
+      name: "y ∸ x",
+      compute: (y: number) => Math.max(0, y - x),
+      why: "Переставляем входы усечённого вычитания.",
+    },
+    {
+      name: "0 при y = 0, ↑ при y = 1, иначе y ∸ 1",
+      compute: (y: number) => (y === 1 ? undefined : Math.max(0, y - 1)),
+      why: "Проба — данная в задаче ЧРФ.",
     },
   ];
   const tasks = [
@@ -60,6 +77,27 @@
       reason:
         "Цель 0 достигнута при y = 0. Для положительной цели первым подходит y = t + 1.",
     },
+    {
+      goal: "Точное частное t на x по правилу поиска",
+      formula: 5,
+      domain: "t кратно x при x > 0, при x = 0 только t = 0",
+      reason:
+        "Нужен первый y с произведением xy = t. При (0,0) сразу подходит 0.",
+    },
+    {
+      goal: "0 при t = 0, иначе t + x",
+      formula: 6,
+      domain: "Все натуральные",
+      reason:
+        "Для любых x и t подходит y = x + t. При t = 0 первым подходит 0, при t > 0 решение единственно.",
+    },
+    {
+      goal: "Проба с зависанием на y = 1. Нужен 0 при t = 0 и ↑ иначе",
+      formula: 7,
+      domain: "Только ноль",
+      reason:
+        "Нулевая проба успешна лишь для цели 0. На другой цели поиск зависнет ещё до пробы 2.",
+    },
   ];
   let task = $state(0);
   let selected = $state(-1);
@@ -67,15 +105,19 @@
   let goal = $derived(tasks[task]);
   let formula = $derived(formulas[selected]);
   const inputs = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-  // Every candidate here grows past 9 by y=11 and never decreases.
+  // With x <= 6, all increasing probes exceed 9 by y=16. Handle constant and partial probes separately.
   function answers(i: number) {
     return inputs.map((t) => {
-      const probe = Array.from({ length: 12 }, (_, y) => y).find(
-        (y) => formulas[i].compute(y) === t,
-      );
-      return probe ?? "↑";
+      for (let y = 0; y <= 16; y++) {
+        const value = formulas[i].compute(y);
+        if (value === undefined) return "↑";
+        if (value === t) return y;
+      }
+      return "↑";
     });
   }
+  const available = (i: number) => (i !== 6 && i !== 4) || index >= 28;
+  let parameter = $derived([5, 6].includes(task));
   let wanted = $derived(answers(goal.formula));
   let found = $derived(formula ? answers(selected) : []);
   let mismatch = $derived(wanted.findIndex((a, i) => a !== found[i]));
@@ -84,8 +126,9 @@
 <details>
   <summary>Конструктор доказательства ЧРФ</summary>
   <p>
-    Пусть y — искомый ответ. Выберите, что сравнивать с t при каждой пробе.
-    Затем укажите все входы, на которых поиск завершится.
+    Пусть y — искомый ответ. В задачах с x область укажите для всех x, значение
+    в списке меняет только таблицу. Выберите, что сравнивать с t при каждой
+    пробе. Затем укажите все входы, на которых поиск завершится.
   </p>
   <div class="build">
     <label>
@@ -97,26 +140,37 @@
           domain = "";
         }}
       >
-        {#each tasks as item, i}<option value={i}>{item.goal}</option>{/each}
+        {#each tasks as item, i}{#if available(i)}<option value={i}>
+              {item.goal}
+            </option>{/if}{/each}
       </select>
     </label>
     <label>
-      g(y) = …
+      g({parameter ? "x,y" : "y"}) = …
       <select bind:value={selected} onchange={() => (domain = "")}>
         <option value={-1}>Формула</option>
-        {#each formulas as f, i}<option value={i}>{f.name}</option>{/each}
+        {#each formulas as f, i}{#if available(i) && ([5, 6].includes(i) === parameter || (parameter && i < 5))}<option
+              value={i}
+            >
+              {f.name}
+            </option>{/if}{/each}
       </select>
     </label>
     <label>
       Область определения
       <select bind:value={domain} disabled={!formula}>
         <option value="">Выбрать</option>
-        {#each tasks.map((t) => t.domain).sort() as label}<option>
+        {#each [...new Set(tasks.map((t) => t.domain))].sort() as label}<option>
             {label}
           </option>{/each}
       </select>
     </label>
   </div>
+  {#if parameter}<label>
+      x для примера<select bind:value={x}>
+        {#each [0, 1, 2, 3, 4, 5, 6] as n}<option value={n}>{n}</option>{/each}
+      </select>
+    </label>{/if}
   <div aria-live="polite">
     {#if formula}
       <p>Перебираем y от нуля до первого совпадения {formula.name} = t.</p>
@@ -134,6 +188,11 @@
           Проверьте t = {mismatch}. По условию нужно {wanted[mismatch]}, ваша
           формула даёт {found[mismatch]}. Измените g.
         </p>
+      {:else if goal.formula !== selected}
+        <p class="wrong">
+          При выбранном x строки совпали. Проверьте другой параметр, например x
+          = {goal.formula === 6 ? 2 : 0}. Нужна формула для всех x.
+        </p>
       {:else if domain && domain !== goal.domain}
         <p class="wrong">
           Формула подходит. Сравните столбцы с числом и с ↑. Не забудьте
@@ -141,12 +200,17 @@
         </p>
       {:else if domain}
         <p class="success">
-          Верно. {formula.why} Значит, g — ПРФ. По минимизации f(t) = μ₁(g)(t) — ЧРФ.
+          Верно. {formula.why}
+          {selected === 7 ? "" : "Значит, g — ПРФ."} По минимизации {parameter
+            ? "F(x,t) = μ₂(g)(x,t)"
+            : "F(t) = μ₁(g)(t)"} — ЧРФ.
         </p>
         <p>
-          {goal.reason} Все пробы определены. {goal.formula === 4
-            ? "Поэтому f является ОРФ."
-            : "Есть входы без ответа, поэтому f не является ОРФ."}
+          {goal.reason}
+          {selected === 7 ? "" : "Все пробы определены."}
+          {goal.formula === 4 || goal.formula === 6
+            ? "Поэтому F является ОРФ."
+            : "Есть входы без ответа, поэтому F не является ОРФ."}
         </p>
       {:else}
         <p>
@@ -181,7 +245,8 @@
   }
   .values {
     display: grid;
-    grid-template-columns: max-content repeat(10, 1fr);
+    overflow-x: auto;
+    grid-template-columns: max-content repeat(10, minmax(1.25em, 1fr));
     gap: 0.55rem 0;
     align-items: center;
     text-align: center;

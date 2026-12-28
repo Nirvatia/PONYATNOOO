@@ -10,6 +10,8 @@
     RotateCcw,
     BookOpen,
   } from "lucide-svelte";
+  import Bridges from "./Bridges.svelte";
+  import { paths, type Attempt } from "./proofCourse";
   import { chapters, units } from "./functions";
   import { shuffled } from "./exercises";
   import { illustrated } from "./flow";
@@ -25,6 +27,10 @@
     complete,
     ticket,
     practice,
+    proofs,
+    today,
+    open: showProofs,
+    boardCount,
     lab,
   }: {
     index: number;
@@ -33,11 +39,31 @@
     complete: (id: string) => void;
     ticket: (id: number) => void;
     practice: () => void;
+    proofs: Record<string, Attempt>;
+    today: string;
+    open: (n: number) => void;
+    boardCount: number;
     lab: () => void;
   } = $props();
 
   // The parent keys this view by the lesson ID, including back/forward navigation.
   const lesson = untrack(() => units[index]);
+  const practicePaths = paths.filter((p) => p.after === lesson.id);
+  const blind = [
+    "step",
+    "addition",
+    "product",
+    "recipe",
+    "pred",
+    "subtract",
+    "power",
+    "factorial",
+    "division",
+    "root",
+  ].includes(lesson.id);
+  let demonstrate = $state(false);
+  let supported = $state(false);
+  let nextPath = $derived(practicePaths.find((p) => !proofs[p.id]?.due));
   const demo = lesson.lab ?? illustrated[lesson.id];
   const checks = lesson.checks.map((q) => ({
     ...q,
@@ -57,6 +83,7 @@
   async function submit(value: string) {
     if (!check || !value.trim()) return;
     if (value.trim() !== check.answer) {
+      supported = true;
       error = value;
       hint = true;
       return;
@@ -75,7 +102,7 @@
 <div class="course-head">
   <h1>Вычислимые функции</h1>
   <div class="count">
-    <span>{done.length} из {units.length} пройдено</span>
+    <span>{done.length} из {units.length} уроков</span>
     <progress
       max={units.length}
       value={done.length}
@@ -83,6 +110,16 @@
     ></progress>
   </div>
 </div>
+<button class="proof-link" onclick={() => showProofs(-1)}>
+  <BookOpen size={17} />Практикумы и контрольные
+  <span>
+    {Object.values(proofs).filter((a) => a.level === "solo").length} из {paths.length}
+    самостоятельно
+  </span>
+  {#if Object.values(proofs).some((a) => a.due && a.due <= today)}<b>
+      Пора повторить
+    </b>{/if}<ArrowRight size={17} />
+</button>
 <button class="map" aria-expanded={open} onclick={() => (open = !open)}>
   <List size={18} /> Все уроки <ChevronDown size={16} />
 </button>
@@ -117,32 +154,57 @@
     <button class="jump" onclick={lab}>
       Все схемы вычислений <ArrowRight size={16} />
     </button>
-    <button class="jump" onclick={practice}>
-      Задачи у доски <ArrowRight size={16} />
-    </button>
+    {#if boardCount}<button class="jump" onclick={practice}>
+        У доски · доступно {boardCount}
+        <ArrowRight size={16} />
+      </button>{:else}<p class="muted">
+        Задачи у доски откроются по мере изучения тем.
+      </p>{/if}
   </aside>
   <article>
     <div class="meta">
       Урок {pad(index + 1)} · {chapters[lesson.group].title}
       {#if done.includes(lesson.id)}<span>
-          <Check size={15} /> Пройден
+          <Check size={15} /> Ознакомился
         </span>{/if}
     </div>
+    {#if lesson.id === "list"}<div class="milestone">
+        <strong>Теперь переходим от построений к теоремам</strong>
+        <p>
+          Проверьте, получается ли выбрать способ решения без названия темы.
+        </p>
+        <button onclick={() => showProofs(paths.length - 1)}>
+          Итоговая работа <ArrowRight size={15} />
+        </button>
+      </div>{/if}
     <h2>{lesson.title}</h2>
     <p class="explain">{lesson.text}</p>
-    {#if !demo || ["first-proof", "notation", "addition", "sign", "mu", "stuck", "division"].includes(lesson.id)}
-      <div class="flow">
-        {#each lesson.example.split(" / ") as line}
-          <div>
-            {#each line.split(" → ") as part, i}
-              {#if i}<ArrowRight size={19} />{/if}
-              <span>{part}</span>
-            {/each}
-          </div>
-        {/each}
-      </div>
+    <Bridges id={lesson.id} />
+    {#if blind && check && !demonstrate}
+      <button
+        class="preview"
+        onclick={() => {
+          demonstrate = true;
+          supported = true;
+        }}
+      >
+        <Lightbulb size={17} /> Показать схему с решением
+      </button>
+    {:else}
+      {#if !demo || ["first-proof", "notation", "addition", "sign", "mu", "stuck", "division"].includes(lesson.id)}
+        <div class="flow">
+          {#each lesson.example.split(" / ") as line}
+            <div>
+              {#each line.split(" → ") as part, i}
+                {#if i}<ArrowRight size={19} />{/if}
+                <span>{part}</span>
+              {/each}
+            </div>
+          {/each}
+        </div>
+      {/if}
+      {#if demo}<FunctionTrace op={demo} lesson={lesson.id} />{/if}
     {/if}
-    {#if demo}<FunctionTrace op={demo} lesson={lesson.id} />{/if}
     {#if lesson.id === "diagonal"}<Diagonal />{/if}
     <section>
       {#each checks.slice(0, position) as q}
@@ -195,18 +257,52 @@
                 {error ? "Пока не получилось. " : ""}{check.hint}
               </span>
             </p>
-          {:else}<button class="help" onclick={() => (hint = true)}>
+          {:else}<button
+              class="help"
+              onclick={() => {
+                hint = true;
+                supported = true;
+              }}
+            >
               <Lightbulb size={16} /> Подсказка
             </button>{/if}
         {:else}
           <div class="meta">
             <Check size={17} />
-            {done.length === units.length ? "Все уроки пройдены" : "Верно"}
+            {supported
+              ? "Разобрали с помощью"
+              : done.length === units.length
+                ? "Все уроки изучены"
+                : "Ознакомились с примером"}
           </div>
           <p class="explain">{lesson.conclusion}</p>
+          {#if practicePaths.length}
+            <div class="milestone">
+              <strong>
+                {lesson.id === "total"
+                  ? "Практика ОРФ · от гарантии до опровержения"
+                  : lesson.id === "exclusive"
+                    ? "Проверка перед теоремами"
+                    : "Теперь самостоятельно"}
+              </strong>
+              {#each practicePaths as path}
+                <button
+                  class={{ suggested: nextPath === path }}
+                  onclick={() => showProofs(paths.indexOf(path))}
+                >
+                  {path.title}
+                  {#if proofs[path.id]?.level === "solo"}<Check
+                      size={17}
+                    />{:else}<ArrowRight size={17} />{/if}
+                </button>
+              {/each}
+            </div>{/if}
           <div class="choices">
             {#if index < units.length - 1}
-              <button class="primary-button" onclick={() => go(index + 1)}>
+              <button
+                class={{ "primary-button": !nextPath }}
+                onclick={() => go(index + 1)}
+              >
                 Следующий урок <ArrowRight size={18} />
               </button>
             {:else if firstMissing >= 0}
@@ -214,19 +310,33 @@
                 К пропущенному уроку <ArrowRight size={18} />
               </button>
             {:else}
-              <button class="primary-button" onclick={practice}>
-                Решать у доски <ArrowRight size={18} />
+              <button
+                class="primary-button"
+                onclick={boardCount ? practice : () => showProofs(-1)}
+              >
+                {boardCount ? "Решать у доски" : "К практикумам"}
+                <ArrowRight size={18} />
               </button>
             {/if}
-            <button class="help" onclick={() => (position = 0)}>
+            <button
+              class="help"
+              onclick={() => {
+                position = 0;
+                demonstrate = false;
+                supported = false;
+                error = "";
+                hint = false;
+                input = "";
+              }}
+            >
               <RotateCcw size={15} /> Повторить
             </button>
           </div>
         {/if}
       </div>
     </section>
-    {#if lesson.group === 1 || lesson.group === 2}<ProofBuilder />{/if}
-    {#if lesson.group === 3 || lesson.group === 4}<SearchBuilder />{/if}
+    {#if !check && index >= 11 && index <= 21}<ProofBuilder {index} />{/if}
+    {#if !check && index >= 27 && index <= 33}<SearchBuilder {index} />{/if}
     <div class="footer">
       <button disabled={index === 0} onclick={() => go(index - 1)}>
         <ArrowLeft size={16} /> Назад
@@ -238,7 +348,7 @@
           {check && !done.includes(lesson.id) ? "Пропустить" : "Далее"}
           <ArrowRight size={16} />
         </button>
-      {:else}<button onclick={practice}>
+      {:else}<button onclick={boardCount ? practice : () => showProofs(-1)}>
           К практике <ArrowRight size={16} />
         </button>{/if}
     </div>
@@ -246,6 +356,39 @@
 </div>
 
 <style>
+  .preview {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.65rem 0;
+  }
+  .milestone {
+    display: grid;
+    gap: 0.65rem;
+    padding: 1.15rem;
+    border-radius: 12px;
+    background: var(--soft);
+    border: 1px solid var(--rule);
+    margin: 1rem 0;
+  }
+  .milestone button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--rule);
+  }
+  .milestone button.suggested {
+    background: var(--accent);
+    color: var(--onaccent);
+    padding: 0.75rem 0.9rem;
+    border-radius: 10px;
+  }
+  .milestone p {
+    margin: 0;
+  }
+
   .course-head,
   .footer,
   .meta,

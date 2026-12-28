@@ -1,3 +1,4 @@
+import { readAttempts, type Attempt } from "./proofCourse";
 import { migrateRewrite } from "./rewriteMigration";
 import { units } from "./functions";
 import type { Review } from "./study";
@@ -51,6 +52,7 @@ export interface Progress {
   goal: number;
   activity: Record<string, Activity>;
   version: 1;
+  proofs: Record<string, Attempt>;
   course: { current: string; done: string[] };
   reviews: Record<number, Review>;
   drafts: Record<number, string>;
@@ -68,6 +70,7 @@ export const emptyProgress = (): Progress => ({
   version: 1,
   goal: 5,
   activity: {},
+  proofs: {},
   course: { current: units[0].id, done: [] },
   reviews: {},
   drafts: {},
@@ -150,6 +153,7 @@ export function loadProgress(raw: string | null): Progress {
       version: 1,
       goal: goals.includes(data.goal) ? data.goal : 5,
       activity: readActivity(data.activity),
+      proofs: readAttempts(data.proofs),
       course: {
         current:
           units.find((u) => u.id === data.course?.current)?.id ?? units[0].id,
