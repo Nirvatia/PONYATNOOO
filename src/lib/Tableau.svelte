@@ -115,7 +115,12 @@
   }
   function seek(n: number) {
     at = n;
-    focusTip(nextStep(history[n])?.leaf ?? leaves(history[n]).at(-1)!);
+    const ends = leaves(history[n]);
+    focusTip(
+      nextStep(history[n])?.leaf ??
+        ends.find((b) => !b.conflict) ??
+        ends.at(-1)!,
+    );
     void reveal();
   }
   function advance(all = false) {
@@ -344,7 +349,10 @@
         {#if witness}
           <h2>Есть открытая ветка</h2>
           <p>
-            Эти значения дают в корне {first.bit}. {first.bit
+            {active.conflict
+              ? "Набор взят с другой, открытой ветки."
+              : "Набор взят с выбранной открытой ветки."} Он даёт в корне {first.bit}.
+            {first.bit
               ? "Формула выполнима."
               : "Это контрпример. Формула не является тавтологией."}
           </p>
@@ -352,8 +360,8 @@
             {#each names as key}<b>{key} = {witness[key]}</b>{/each}
           </div>
           <p>
-            Для свободных букв взяли 0. Можно сверить результат по таблице
-            истинности.
+            Буквам без отметки на выбранной для примера ветке дали 0. Можно
+            сверить результат по таблице истинности.
           </p>
         {:else}
           <h2>Все ветки замкнуты</h2>

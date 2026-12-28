@@ -216,7 +216,11 @@ export function recurrence(
     const picks = inputs
       .map((p, i) =>
         p[2]
-          ? (one ? ["e₁²", "e₂²"] : ["e₁³", "e₂³", "e₃³"])[i] + " = " + p[1]
+          ? (one ? ["e₁²", "e₂²"] : ["e₁³", "e₂³", "e₃³"])[i] +
+            "(" +
+            inputs.map(([, v]) => v).join(", ") +
+            ") = " +
+            p[1]
           : "",
       )
       .filter(Boolean);
@@ -290,7 +294,15 @@ export function recurrence(
           ? "Все повторы выполнены. Ответ " + value + "."
           : "В следующий шаг передаём " + value + " вместо " + z + "."),
       phase: "update",
-      history: row.work + " = " + value,
+      history:
+        (plain
+          ? "Шаг " + row.index
+          : one
+            ? "F(" + row.index + ")"
+            : "F(" + x + ", " + row.index + ")") +
+        " = " +
+        (row.work === value ? "" : row.work + " = ") +
+        value,
     });
   }
   return frames;

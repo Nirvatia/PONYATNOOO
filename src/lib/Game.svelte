@@ -12,7 +12,7 @@
     Eye,
     Sparkles,
   } from "lucide-svelte";
-  import { modes, shuffled, type Exercise } from "./exercises";
+  import { checkProof, modes, shuffled, type Exercise } from "./exercises";
   import { tickets } from "./tickets";
   import { renderInline } from "./markdown";
 
@@ -60,13 +60,16 @@
     hinted = false;
     help = false;
     options = shuffled(exercise.options ?? []);
-    pool = shuffled(exercise.steps ?? []);
-    if (
-      pool.length > 1 &&
-      pool.every((step, i) => step === exercise.steps?.[i])
-    )
-      pool = [...pool.slice(1), pool[0]];
+    pool = stepPool(exercise);
   }
+
+  function stepPool(exercise: Exercise) {
+    const steps = shuffled(exercise.steps ?? []);
+    return steps.length > 1 && checkProof(exercise, steps).correct
+      ? [...steps.slice(1), steps[0]]
+      : steps;
+  }
+  let proof = $derived(checkProof(current, selected));
 
   $effect(() => {
     const exercise = current;
@@ -107,8 +110,7 @@
     if (!current || !canCheck || feedback !== null) return;
     if (current.mode === "copy")
       grade(normalize(input) === normalize(current.answer));
-    else if (current.mode === "proof")
-      grade(selected.every((step, i) => step === current.steps?.[i]));
+    else if (current.mode === "proof") grade(proof.correct);
     else grade(choice === current.answer);
   }
   function next() {
@@ -239,8 +241,8 @@
         {/if}
       {:else if current.mode === "proof"}
         <p class="muted">
-          Восстановите порядок шагов конспекта. Возможны и другие
-          доказательства. Выбранные шаги можно вернуть.
+          Соберите рассуждение. Независимые шаги можно менять местами. Нажмите
+          на выбранный шаг, чтобы вернуть его обратно.
         </p>
         <div class="proof-selected">
           {#if selected.length === 0}<div class="proof-placeholder">
@@ -252,8 +254,8 @@
                 "proof-step",
                 "chosen",
                 {
-                  wrong: feedback === false && step !== current.steps?.[i],
-                  right: feedback !== null && step === current.steps?.[i],
+                  wrong: feedback === false && !proof.valid[i],
+                  right: feedback !== null && proof.valid[i],
                 },
               ]}
               disabled={feedback !== null}
@@ -277,7 +279,7 @@
             </button>{/each}
         </div>
         {#if feedback === false}<div class="answer-reveal">
-            <span class="eyebrow">Правильная последовательность</span>
+            <span class="eyebrow">Один из допустимых порядков</span>
             <ol>
               {#each current.steps ?? [] as step}<li>{step}</li>{/each}
             </ol>
@@ -357,7 +359,7 @@
             class="text-button"
             onclick={() => {
               selected = [];
-              pool = shuffled(current.steps ?? []);
+              pool = stepPool(current);
               choice = "";
               input = "";
             }}
@@ -381,7 +383,9 @@
             <p>
               {feedback
                 ? "Результат сохранён."
-                : "Изучите правильный ответ и попробуйте ещё раз в следующей тренировке."}
+                : current.mode === "proof"
+                  ? "Красным отмечены шаги, для которых ещё не было нужных условий."
+                  : "Изучите правильный ответ и попробуйте ещё раз в следующей тренировке."}
             </p>
           </div>
         </div>

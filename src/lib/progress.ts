@@ -1,3 +1,4 @@
+import { migrateRewrite } from "./rewriteMigration";
 import { units } from "./functions";
 import type { Review } from "./study";
 export interface AnswerRecord {
@@ -102,7 +103,7 @@ function readRewriteRecords(value: unknown): Record<number, RewriteRecord> {
       return [
         [
           id,
-          {
+          migrateRewrite(id, {
             active: typeof record.active === "string" ? record.active : "",
             completed: Array.isArray(record.completed)
               ? [
@@ -119,7 +120,7 @@ function readRewriteRecords(value: unknown): Record<number, RewriteRecord> {
                     ),
                   )
                 : {},
-          },
+          }),
         ],
       ];
     }),
