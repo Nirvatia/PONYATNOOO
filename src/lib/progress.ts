@@ -13,7 +13,42 @@ export interface RewriteRecord {
   drafts: Record<string, string>;
 }
 
+export const goals = [3, 5, 10, 15, 20];
+export const emptyActivity = () => ({
+  exercises: 0,
+  correct: 0,
+  lessons: 0,
+  reading: 0,
+  reviews: 0,
+  writing: 0,
+});
+export type Activity = ReturnType<typeof emptyActivity>;
+export function volume(a: Activity) {
+  return a.exercises + a.lessons + a.reading + a.reviews + a.writing;
+}
+function readActivity(value: unknown): Record<string, Activity> {
+  const result: Record<string, Activity> = {};
+  if (value && typeof value === "object")
+    for (const [date, entry] of Object.entries(value)) {
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        !entry ||
+        typeof entry !== "object"
+      )
+        continue;
+      const a = emptyActivity();
+      for (const key of Object.keys(a) as (keyof Activity)[]) {
+        if (Number.isSafeInteger(entry[key]) && entry[key] > 0)
+          a[key] = entry[key];
+      }
+      a.correct = Math.min(a.correct, a.exercises);
+      if (volume(a)) result[date] = a;
+    }
+  return result;
+}
 export interface Progress {
+  goal: number;
+  activity: Record<string, Activity>;
   version: 1;
   course: { current: string; done: string[] };
   reviews: Record<number, Review>;
@@ -30,6 +65,8 @@ export interface Progress {
 export const STORAGE_KEY = "logic-study-v1";
 export const emptyProgress = (): Progress => ({
   version: 1,
+  goal: 5,
+  activity: {},
   course: { current: units[0].id, done: [] },
   reviews: {},
   drafts: {},
@@ -110,6 +147,8 @@ export function loadProgress(raw: string | null): Progress {
     if (data.version !== 1) return emptyProgress();
     return {
       version: 1,
+      goal: goals.includes(data.goal) ? data.goal : 5,
+      activity: readActivity(data.activity),
       course: {
         current:
           units.find((u) => u.id === data.course?.current)?.id ?? units[0].id,

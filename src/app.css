@@ -998,18 +998,6 @@ code {
     padding: 16px 0 0;
     gap: 10px;
   }
-  nav {
-    order: 3;
-    justify-content: space-between;
-    width: 100%;
-    gap: 0;
-  }
-  nav button {
-    padding-bottom: 15px;
-  }
-  nav [aria-current]::after {
-    bottom: -1px;
-  }
   .contents {
     display: block;
   }
@@ -1488,8 +1476,8 @@ main:not(.front) .entry .number {
 }
 .reading .question-title {
   color: var(--muted);
-  font-size: .95rem;
-  margin: -.9rem 0 1.7rem;
+  font-size: 0.95rem;
+  margin: -0.9rem 0 1.7rem;
 }
 .study-content .gist {
   font: 570 0.93em/1.65 var(--sans);
@@ -1594,15 +1582,6 @@ main:not(.front) .entry .number {
   }
 }
 @media (max-width: 700px) {
-  nav {
-    font-size: clamp(0.8rem, 3.2vw, 1rem);
-    gap: 1rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  nav [aria-current]::after {
-    bottom: 0;
-  }
   .course-name strong {
     font-size: 1.36rem;
   }
@@ -1639,27 +1618,6 @@ main:not(.front) .entry .number {
   }
 }
 @media (max-width: 500px) {
-  nav {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0;
-  }
-  nav button {
-    font-size: 0.91rem;
-    text-align: center;
-    padding: 8px 0;
-  }
-  nav button[aria-current] {
-    background: var(--lavender);
-    border-radius: 8px;
-    color: var(--accent);
-  }
-  nav [aria-current]::after {
-    display: none;
-  }
-  header {
-    padding-bottom: 0.55rem;
-  }
   .ticks {
     gap: 1px;
     height: 7px;
@@ -1667,5 +1625,262 @@ main:not(.front) .entry .number {
   .course-link {
     padding: 1rem;
     gap: 1rem;
+  }
+}
+
+/* Lessons and mathematical arguments */
+.study-content .statement,
+.study-content .illustration,
+.study-content .argument {
+  --marker: var(--accent);
+  padding: 0.8em 1em;
+  border-radius: 0 12px 12px 0;
+  border-left: 3px solid var(--marker);
+  background: color-mix(in srgb, var(--marker) 7%, transparent);
+}
+.study-content .argument {
+  --marker: var(--green);
+  background: none;
+  padding-block: 0.12em;
+}
+.study-content .illustration {
+  --marker: var(--hot);
+}
+.study-content :is(.statement, .argument, .illustration) > strong:first-child {
+  color: var(--marker);
+  display: block;
+  font: 750 0.82em/1.45 var(--sans);
+  margin-bottom: 0.38em;
+}
+.study-content .definition > strong:first-child {
+  color: var(--ink);
+  font-weight: bold;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+.study-content eqn {
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 0.65rem;
+}
+.study-content h3 {
+  margin: 1.75rem 0 1rem;
+}
+.study-content .illustration + ol {
+  border-left: 2px solid var(--rule);
+  padding-left: 2em;
+}
+.study-content .illustration + ol li::marker {
+  color: var(--hot);
+}
+.next-label {
+  font-size: 0.84rem;
+  letter-spacing: 0.015em;
+  font-weight: 650;
+  color: var(--green);
+  margin-top: 1.4rem;
+}
+.focus .lead h1 {
+  margin-top: 0.65rem;
+}
+.studio-heading {
+  margin-top: 2.35rem;
+}
+.studio-heading + div.studios {
+  margin-bottom: 1.25rem;
+}
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0 0 2.4rem;
+}
+.practice-card {
+  --tone: var(--accent);
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.95rem;
+  padding: 1.35rem;
+  border-radius: 16px;
+  color: var(--tone);
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.practice-card:nth-child(3n + 2) {
+  --tone: var(--green);
+}
+.practice-card:nth-child(3n + 3) {
+  --tone: var(--hot);
+}
+.practice-card:hover:enabled {
+  border-color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 5%, var(--surface));
+}
+.practice-card strong {
+  font: 400 1.33rem/1.15 var(--serif);
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+.mode-symbol {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tone) 11%, transparent);
+}
+.practice-card > svg {
+  grid-column: 3;
+  grid-row: 1;
+  color: var(--muted);
+}
+.practice-card .description,
+.practice-card .amount {
+  grid-column: 1/-1;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 520;
+}
+.practice-card .description {
+  min-height: 2.9em;
+}
+.practice-card .amount {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  font-size: 0.81rem;
+}
+.meter {
+  flex: auto;
+  height: 4px;
+  background: var(--rule);
+  border-radius: 4px;
+}
+.meter i {
+  display: block;
+  background: var(--tone);
+  height: 100%;
+  border-radius: 4px;
+}
+nav svg {
+  display: none;
+}
+@media (max-width: 1000px) {
+  .mode-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 850px) {
+  html {
+    scroll-padding-bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+  header {
+    padding-block: 0.8rem;
+  }
+  main {
+    padding-bottom: calc(100px + env(safe-area-inset-bottom));
+  }
+  nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    background: var(--surface);
+    width: 100%;
+    border-top: 1px solid var(--rule);
+    padding: 0.3rem max(0.25rem, env(safe-area-inset-left))
+      calc(0.3rem + env(safe-area-inset-bottom))
+      max(0.25rem, env(safe-area-inset-right));
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0;
+  }
+  nav button {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 0.55rem 0;
+    gap: 0.28rem;
+    min-height: 52px;
+    font-size: clamp(0.65rem, 2.55vw, 0.83rem);
+    border-radius: 10px;
+  }
+  nav svg {
+    display: block;
+  }
+  nav button[aria-current] {
+    background: var(--lavender);
+    color: var(--accent);
+  }
+  nav [aria-current]::after {
+    display: none;
+  }
+  nav :focus-visible {
+    outline-offset: -2px;
+  }
+}
+@media (max-width: 700px) {
+  .focus .next-label {
+    margin-top: clamp(35px, 10vw, 76px);
+    font-size: 0.8rem;
+  }
+  .focus .lead h1,
+  .focus .lead h1.long {
+    margin-top: 0.55rem;
+  }
+  .practice-card {
+    padding: 1rem;
+    gap: 0.7rem;
+  }
+  .practice-card strong {
+    font-size: 1.18rem;
+  }
+}
+@media (max-width: 580px) {
+  .mode-grid {
+    grid-template-columns: 1fr;
+  }
+  .practice-card .description {
+    min-height: 0;
+  }
+  .practice-card .amount {
+    font-size: 0.88rem;
+  }
+  .study-content :is(.statement, .argument, .illustration) {
+    padding-inline: 0.75rem;
+  }
+}
+@media (max-width: 350px) {
+  nav button {
+    font-size: 9px;
+  }
+  .focus .locator {
+    gap: 3px;
+  }
+  .focus .locator button {
+    width: 31px;
+    height: 32px;
+  }
+}
+
+@media (max-width: 850px) {
+  .bench-title {
+    margin-bottom: 0.55rem;
+    gap: 0.45rem;
+  }
+  .bench-title h1 {
+    font-size: clamp(1.38rem, 5.9vw, 2rem);
+  }
+  .bench-title button {
+    font-size: 0.85rem;
   }
 }

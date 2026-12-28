@@ -12,6 +12,7 @@
   } from "lucide-svelte";
   import { chapters, units } from "./functions";
   import { shuffled } from "./exercises";
+  import { illustrated } from "./flow";
   import FunctionTrace from "./FunctionTrace.svelte";
   import SearchBuilder from "./SearchBuilder.svelte";
   import Diagonal from "./Diagonal.svelte";
@@ -24,6 +25,7 @@
     complete,
     ticket,
     practice,
+    lab,
   }: {
     index: number;
     done: string[];
@@ -31,10 +33,12 @@
     complete: (id: string) => void;
     ticket: (id: number) => void;
     practice: () => void;
+    lab: () => void;
   } = $props();
 
   // The parent keys this view by the lesson ID, including back/forward navigation.
   const lesson = untrack(() => units[index]);
+  const demo = lesson.lab ?? illustrated[lesson.id];
   const checks = lesson.checks.map((q) => ({
     ...q,
     options: q.options && shuffled(q.options),
@@ -110,6 +114,9 @@
     <button class="jump" onclick={() => ticket(lesson.ticket)}>
       <BookOpen size={16} />К билету {lesson.ticket}
     </button>
+    <button class="jump" onclick={lab}>
+      Все схемы вычислений <ArrowRight size={16} />
+    </button>
     <button class="jump" onclick={practice}>
       Задачи у доски <ArrowRight size={16} />
     </button>
@@ -123,18 +130,20 @@
     </div>
     <h2>{lesson.title}</h2>
     <p class="explain">{lesson.text}</p>
-    <div class="flow">
-      {#each lesson.example.split(" / ") as line}
-        <div>
-          {#each line.split(" → ") as part, i}
-            {#if i}<ArrowRight size={19} />{/if}
-            <span>{part}</span>
-          {/each}
-        </div>
-      {/each}
-    </div>
+    {#if !demo || ["first-proof", "notation", "addition", "sign", "mu", "stuck", "division"].includes(lesson.id)}
+      <div class="flow">
+        {#each lesson.example.split(" / ") as line}
+          <div>
+            {#each line.split(" → ") as part, i}
+              {#if i}<ArrowRight size={19} />{/if}
+              <span>{part}</span>
+            {/each}
+          </div>
+        {/each}
+      </div>
+    {/if}
+    {#if demo}<FunctionTrace op={demo} lesson={lesson.id} />{/if}
     {#if lesson.id === "diagonal"}<Diagonal />{/if}
-    {#if lesson.lab}<FunctionTrace op={lesson.lab} />{/if}
     <section>
       {#each checks.slice(0, position) as q}
         <div class="passed">

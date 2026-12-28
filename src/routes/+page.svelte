@@ -11,6 +11,7 @@
     type Mode,
   } from "$lib/exercises";
   import {
+    emptyActivity,
     emptyProgress,
     emptyRewrite,
     loadProgress,
@@ -20,11 +21,32 @@
     STORAGE_KEY,
   } from "$lib/progress";
   import { rewriteParts } from "$lib/rewrite";
+  import Studios from "$lib/Studios.svelte";
+  import DailyGoal from "$lib/DailyGoal.svelte";
+  import Activity from "$lib/Activity.svelte";
+  import Tableau from "$lib/Tableau.svelte";
+  import Lab from "$lib/Lab.svelte";
   import Functions from "$lib/Functions.svelte";
   import { units, startFor } from "$lib/functions";
   import Orbit from "$lib/Orbit.svelte";
   import {
     Route,
+    Home,
+    BookOpen,
+    GraduationCap,
+    Dumbbell,
+    ChartNoAxesColumn,
+    GitFork,
+    Presentation,
+    MessagesSquare,
+    CircleAlert,
+    Layers,
+    Sigma,
+    TextCursorInput,
+    ListOrdered,
+    PencilLine,
+    FileText,
+    NotebookPen,
     Sun,
     Moon,
     ArrowRight,
@@ -41,14 +63,26 @@
   import Game from "$lib/Game.svelte";
   import FullRewrite from "$lib/FullRewrite.svelte";
 
+  const practiceIcons = {
+    board: Presentation,
+    question: MessagesSquare,
+    wrong: CircleAlert,
+    mixed: Shuffle,
+    cards: Layers,
+    formula: Sigma,
+    gaps: TextCursorInput,
+    proof: ListOrdered,
+    copy: PencilLine,
+    course: Route,
+  };
   const nav = [
-    ["home", "Главная"],
-    ["tickets", "Билеты"],
-    ["functions", "Функции"],
-    ["training", "Практика"],
-    ["exam", "Экзамен"],
-    ["progress", "Прогресс"],
-  ];
+    ["home", "Главная", Home],
+    ["tickets", "Билеты", BookOpen],
+    ["functions", "Функции", Route],
+    ["training", "Практика", Dumbbell],
+    ["exam", "Экзамен", GraduationCap],
+    ["progress", "Прогресс", ChartNoAxesColumn],
+  ] as const;
   const tabs = ["На пальцах", "План", "На экзамен", "Подробнее"];
   const num = (n: number) => String(n).padStart(2, "0");
   const all = [...exercises, ...board, ...oral];
@@ -103,6 +137,8 @@
         game: "training",
         oral: "exam",
         summary: "tickets",
+        tableau: "training",
+        lab: "functions",
       } as Record<string, string>
     )[screen] ?? screen,
   );
@@ -141,13 +177,37 @@
   let next = $derived(stats.find((t) => t.state === "Новый"));
   let pick = $derived(
     stats[preview - 1] ??
-      stats[progress.lastTicket - 1] ??
       due[0] ??
       weak[0] ??
+      (stats[progress.lastTicket - 1]?.state === "В работе"
+        ? stats[progress.lastTicket - 1]
+        : undefined) ??
       stats.find((t) => t.state === "В работе") ??
       next ??
+      stats.find((t) => t.state !== "Подтверждён") ??
+      stats[progress.lastTicket - 1] ??
       stats[0],
   );
+  let recommendation = $derived(
+    pick.state === "Повторить"
+      ? "Повторить сегодня"
+      : pick.errors
+        ? "Разобрать ошибки"
+        : pick.state === "Новый"
+          ? "Изучить новый билет"
+          : pick.state === "В работе"
+            ? "Продолжить изучение"
+            : "Ответить по памяти",
+  );
+  function recommended() {
+    if (pick.state === "Повторить") show("recall", pick.id);
+    else if (pick.errors) start("wrong", pick.id, 0);
+    else
+      show(
+        ["Новый", "В работе"].includes(pick.state) ? "ticket" : "recall",
+        pick.id,
+      );
+  }
   let coverTitle = $derived(pick.shortTitle);
   let section = $derived(chapter >= 0 ? chapter : pick.topic);
   let sectionItems = $derived(stats.filter((t) => t.topic === section));
@@ -175,8 +235,10 @@
     ),
   );
   function completeUnit(unit: string) {
-    day();
-    if (!progress.course.done.includes(unit)) progress.course.done.push(unit);
+    if (!progress.course.done.includes(unit)) {
+      day().lessons++;
+      progress.course.done.push(unit);
+    }
   }
   function show(
     view: string,
@@ -218,7 +280,7 @@
     else
       show(
         nav.some(([key]) => key === view) ||
-          view === "summary" ||
+          ["summary", "lab", "tableau"].includes(view) ||
           (view === "game" && queue.length)
           ? view
           : "home",
@@ -259,19 +321,26 @@
   function day() {
     today = localDay();
     if (!progress.days.includes(today)) progress.days.push(today);
+    if (!progress.activity[today]) progress.activity[today] = emptyActivity();
+    return progress.activity[today];
   }
   function mark() {
-    day();
-    if (!progress.read.includes(id)) progress.read.push(id);
+    if (!progress.read.includes(id)) {
+      day().reading++;
+      progress.read.push(id);
+    }
   }
   function result(e: Exercise, correct: boolean) {
-    day();
+    const activity = day();
+    activity.exercises++;
+    if (correct) activity.correct++;
     progress.answers[e.id] = recordAttempt(progress.answers[e.id], correct);
     if (!correct && e.mode !== "copy" && progress.reviews[e.ticket]?.level)
       progress.reviews[e.ticket] = schedule(progress.reviews[e.ticket], false);
   }
   function rate(ok: boolean) {
-    mark();
+    day().reviews++;
+    if (!progress.read.includes(id)) progress.read.push(id);
     progress.reviews[id] = schedule(progress.reviews[id], ok);
     if (screen === "oral")
       progress.exams[id] = recordAttempt(progress.exams[id], ok);
@@ -344,6 +413,17 @@
     },
     ...modes,
   ];
+  let practiceItems = $derived(
+    practice.map((m) => {
+      const items = pool(m.id, scope);
+      return {
+        ...m,
+        icon: practiceIcons[m.id],
+        total: items.length,
+        solved: items.filter((e) => progress.answers[e.id]?.lastCorrect).length,
+      };
+    }),
+  );
   function resetProgress() {
     progress = emptyProgress();
     queue = [];
@@ -377,11 +457,11 @@
     <img src="/mark.svg" width="40" height="40" alt="" />Понятнооо?
   </button>
   <nav aria-label="Навигация">
-    {#each nav as [key, title]}<button
+    {#each nav as [key, title, Icon]}<button
         aria-current={active === key ? "page" : undefined}
         onclick={() => show(key)}
       >
-        {title}
+        <Icon size={20} />{title}
       </button>{/each}
   </nav>
   <button
@@ -449,6 +529,17 @@
     </span>
   </button>
 {/snippet}
+{#snippet goal()}
+  <DailyGoal
+    {progress}
+    {today}
+    confirmed={checked}
+    due={due.length}
+    streak={streak(progress.days)}
+    update={(value) => (progress.goal = value)}
+    open={screen === "progress" ? undefined : () => show("progress")}
+  />
+{/snippet}
 <main class={{ front: screen === "home" }} style:--scale={scale}>
   {#if screen === "home"}
     <section class="focus">
@@ -462,21 +553,18 @@
             <ChevronRight size={17} />
           </button>
         </div>
+        <div class="next-label">
+          {preview ? "Выбранный билет" : "Следующее занятие"} · {topics[
+            pick.topic
+          ].title}
+        </div>
         <h1 aria-live="polite" class={{ long: coverTitle.length > 62 }}>
           {coverTitle}
         </h1>
         <p class="lead-idea">{lessons[pick.id - 1].idea}</p>
         <div class="actions">
-          <button
-            class="primary-button go"
-            onclick={() =>
-              show(pick.state === "Повторить" ? "recall" : "ticket", pick.id)}
-          >
-            {pick.state === "Повторить"
-              ? "Вспомнить"
-              : pick.id === progress.lastTicket
-                ? "Продолжить"
-                : "Открыть билет"}
+          <button class="primary-button go" onclick={recommended}>
+            {recommendation}
             <ArrowRight size={19} />
           </button>
           <button class="shuffle" onclick={() => browse(0)}>
@@ -486,6 +574,9 @@
       </div>
       <div class="drawing"><Orbit ticket={pick.id} {light} /></div>
     </section>
+    {@render goal()}
+    <h2 class="studio-heading">Разобрать по шагам</h2>
+    <Studios open={show} />
     {@render courseLink()}
     {#if needsReview.length}
       <section class="revisit">
@@ -532,9 +623,26 @@
         {#each sectionItems as t}{@render indexRow(t, true)}{/each}
       </div>
     </section>
+  {:else if screen === "lab"}
+    <div class="title bench-title">
+      <h1>Схемы вычислений</h1>
+      <button onclick={() => show("functions")}>
+        К курсу <ArrowRight size={17} />
+      </button>
+    </div>
+    <Lab learn={(n) => show("functions", n + 1)} />
+  {:else if screen === "tableau"}
+    <div class="title bench-title">
+      <h1>Аналитические таблицы</h1>
+      <button onclick={() => show("ticket", 2)}>
+        Правила · Билет 02 <ArrowRight size={17} />
+      </button>
+    </div>
+    <Tableau />
   {:else if screen === "functions"}
     {#key courseIndex}
       <Functions
+        lab={() => show("lab")}
         index={courseIndex}
         done={progress.course.done}
         go={(n) => show("functions", n + 1)}
@@ -637,7 +745,13 @@
         {#if current.shortTitle !== current.title}
           <p class="question-title">{current.title}</p>
         {/if}
-        {#if id >= 14}
+        {#if id <= 5}
+          <button class="lesson-link" onclick={() => show("tableau")}>
+            <GitFork size={18} /> Построить аналитическую таблицу <ArrowRight
+              size={16}
+            />
+          </button>
+        {:else if id >= 14}
           <button
             class="lesson-link"
             onclick={() => show("functions", startFor(id) + 1)}
@@ -694,7 +808,8 @@
       <h1>Практика</h1>
       <button onclick={draw}>Вытянуть билет</button>
     </div>
-    {@render courseLink()}
+    <Studios open={show} />
+    <h2>Тренировки</h2>
     <div class="filters">
       <select aria-label="По билету" bind:value={scope}>
         <option value={0}>Все билеты</option>{#each tickets as t}<option
@@ -709,32 +824,58 @@
           </option>{/each}
       </select>
     </div>
+    <div class="mode-grid">
+      {#each practiceItems as m}
+        <button
+          class="practice-card"
+          disabled={!m.total}
+          onclick={() => start(m.id)}
+        >
+          <span class="mode-symbol"><m.icon size={23} /></span>
+          <strong>{m.title}</strong>
+          <span class="description">{m.subtitle}</span>
+          {#if m.id === "wrong"}
+            <span class="amount">
+              {m.total ? "Осталось исправить · " + m.total : "Ошибок нет"}
+            </span>
+          {:else if m.total}
+            <span class="amount">
+              Решено {m.solved} из {m.total}
+              <span class="meter">
+                <i style:width={(100 * m.solved) / m.total + "%"}></i>
+              </span>
+            </span>
+          {:else}
+            <span class="amount">Для этого билета нет заданий</span>
+          {/if}
+          <ArrowUpRight size={18} />
+        </button>
+      {/each}
+    </div>
+    <h2>Ответ целиком</h2>
     <button
       class="mode"
       onclick={() => show("recall", scope || due[0]?.id || pick.id)}
     >
-      <b>Чистый лист</b><span>
+      <b><FileText size={20} /> Чистый лист</b>
+      <span>
         Ответ своими словами · билет {num(scope || due[0]?.id || pick.id)}
       </span>↗
     </button>
-    {#each practice as m}
-      <button
-        class="mode"
-        disabled={!pool(m.id, scope).length}
-        onclick={() => start(m.id)}
-      >
-        <b>{m.title}</b><span>{m.subtitle}</span>{pool(m.id, scope).length ||
-          "—"}
-      </button>
-    {/each}
     <button
       class="mode"
       onclick={() => show("rewrite", scope || progress.rewriteTicket)}
     >
-      <b>Полный ответ</b><span>
-        Точное переписывание по фрагментам с редактором формул
+      <b><NotebookPen size={20} /> Полный ответ</b>
+      <span>
+        Переписывание с редактором формул · билет {num(
+          scope || progress.rewriteTicket,
+        )} · {stats[(scope || progress.rewriteTicket) - 1].written} из {rewriteParts[
+          scope || progress.rewriteTicket
+        ].length} частей
       </span>↗
     </button>
+    {@render courseLink()}
   {:else if screen === "game"}
     {#key session}<Game
         {queue}
@@ -748,7 +889,7 @@
       record={progress.rewrites[id] ?? emptyRewrite()}
       onTicket={(n) => show("rewrite", n)}
       onUpdate={(r) => (progress.rewrites[id] = r)}
-      onComplete={day}
+      onComplete={() => day().writing++}
       onClose={() => show("ticket", id)}
     />
   {:else if screen === "exam"}
@@ -795,8 +936,17 @@
         Ответить по памяти
       </button>
     </div>
+    {@render goal()}
+    <Activity
+      {progress}
+      {today}
+      {stats}
+      read={(n) => show("ticket", n)}
+      retry={(n) => start("wrong", n, 0)}
+      recall={(n) => show("recall", n)}
+    />
     {@render courseLink()}
-    <h2>Подтверждено {checked} из 21</h2>
+    <h2>Результаты по билетам</h2>
     <p class="folio totals">
       <span>К повторению · {due.length}</span>
       <span>Верных ответов · {correct} из {attempts}</span>

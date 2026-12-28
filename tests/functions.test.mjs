@@ -1,5 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {
+  basics,
+  recurrence,
+  search,
+  illustrated,
+  simple,
+} from "../src/lib/flow.ts";
 import { startFor, trace, units } from "../src/lib/functions.ts";
 
 test("У каждого урока уникальный ключ и у каждого задания есть ответ", () => {
@@ -27,9 +34,27 @@ test("Каждый шаг рекурсии совпадает с формуло�
         mul: (k) => x * k,
         sub: (k) => Math.max(0, x - k),
         pow: (k) => x ** k,
+        twice: (k) => x + 2 * k,
+        sign: (k) => Number(k > 0),
+        pred: (k) => Math.max(0, k - 1),
+        fact: (k) => [1, 1, 2, 6, 24, 120, 720][k],
       };
       for (const [operation, f] of Object.entries(expected)) {
-        const { rows } = trace(operation, x, n);
+        const run = trace(operation, x, n);
+        const { rows } = run;
+        const frames = recurrence(operation, x, run);
+        assert.equal(frames.length, 3 * n + 1);
+        assert.equal(frames.at(-1).output, String(f(n)));
+        for (let k = 0; k < n; k++) {
+          const [take, apply, update] = frames.slice(3 * k + 1, 3 * k + 4);
+          assert.deepEqual(
+            take.ports.slice(-2).map((p) => p[1]),
+            [k, f(k)],
+          );
+          assert.equal(apply.output, String(f(k + 1)));
+          assert.equal(update.ports[update.feedback][1], f(k + 1));
+          assert.equal(update.ports.at(-2)[1], k + 1);
+        }
         assert.equal(rows.length, n + 1);
         for (const row of rows) assert.equal(row.value, f(row.index));
       }
@@ -51,6 +76,8 @@ test("Поиск возвращает первую пробу и различа�
           rows.map((r) => r.value),
           rows.map((_, i) => f(i)),
         );
+        const last = search(op, x, t, { rows, result }).at(-1);
+        assert.equal(last.output, y === undefined ? "↑" : String(y));
         if (y === undefined) {
           assert.match(result, /^↑/);
           assert.ok(rows.at(-1).value > t || (op === "div" && x === 0));
@@ -62,4 +89,51 @@ test("Поиск возвращает первую пробу и различа�
     }
   assert.throws(() => trace("log", 1, 2), RangeError);
   assert.throws(() => trace("div", 2, NaN), RangeError);
+});
+
+test("Схема подсвечивает нужные проекции шага", () => {
+  for (const [op, names] of Object.entries({
+    add: ["z"],
+    twice: ["z"],
+    mul: ["x", "z"],
+    pow: ["x", "z"],
+    sub: ["z"],
+    pred: ["k"],
+    fact: ["k", "z"],
+    sign: [],
+  })) {
+    const frame = recurrence(op, 4, trace(op, 4, 3))[1];
+    assert.deepEqual(
+      frame.ports.filter((p) => p[2]).map((p) => p[0]),
+      names,
+    );
+  }
+  for (const [i, n] of [4, 9, 6].entries()) {
+    const [take, apply] = basics("projection", 0, i);
+    assert.deepEqual(
+      take.ports.filter((p) => p[2]).map((p) => p[1]),
+      [n],
+    );
+    assert.equal(apply.output, String(n));
+  }
+});
+
+test("Подстановка передаёт ответ дальше, зависшая проба блокирует поиск", () => {
+  for (const x of [0, 1, 3, 9]) {
+    for (const [op, expected] of Object.entries({
+      input: x + 1,
+      zero: 1,
+      inputs: x,
+      chain: x + 2,
+      composition: x + 1,
+      stuck: "↑",
+    })) {
+      const frames = basics(op, x, 1);
+      assert.equal(frames.at(-1).output, String(expected));
+      if (["chain", "composition", "zero"].includes(op))
+        assert.equal(frames.at(-2).ports[0][1], Number(frames.at(-3).output));
+    }
+  }
+  for (const op of Object.keys(simple))
+    assert.ok(units.some((u) => illustrated[u.id] === op));
 });

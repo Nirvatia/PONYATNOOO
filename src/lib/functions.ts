@@ -24,6 +24,10 @@ export const operations = {
   mul: ["Умножение", "0", "z + x"],
   sub: ["Усечённая разность", "x", "d(z) = max(z − 1, 0)"],
   pow: ["Степень", "1", "z · x"],
+  twice: ["Двойной шаг", "x", "p(p(z)) = z + 2"],
+  pred: ["Предшественник", "0", "k"],
+  fact: ["Факториал", "1", "z · p(k)"],
+  sign: ["Знак", "0", "1"],
   div: ["Точное деление", "", "x · y"],
   root: ["Точный корень", "", "y²"],
   log: ["Точный логарифм", "", "xʸ"],
@@ -47,16 +51,25 @@ export function trace(op: Operation, x: number, target: number) {
     for (let i = 0; i < target; i++) {
       const work = rule
         .split(" = ")[0]
+        .replace("k", String(i))
         .replace("z", String(z))
         .replace("x", String(x));
       z =
-        op === "add"
-          ? z + 1
-          : op === "mul"
-            ? z + x
-            : op === "sub"
-              ? Math.max(z - 1, 0)
-              : z * x;
+        op === "twice"
+          ? z + 2
+          : op === "pred"
+            ? i
+            : op === "fact"
+              ? z * (i + 1)
+              : op === "sign"
+                ? 1
+                : op === "add"
+                  ? z + 1
+                  : op === "mul"
+                    ? z + x
+                    : op === "sub"
+                      ? Math.max(z - 1, 0)
+                      : z * x;
       rows.push({ index: i + 1, work, value: z, note: "Шаг " + (i + 1) });
     }
     return { rows, result: "Ответ " + z };
